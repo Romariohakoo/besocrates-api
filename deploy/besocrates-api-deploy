@@ -1,0 +1,64 @@
+#!/bin/bash
+# Выкладка бэкенда Be Socrates. Ставится в /usr/local/bin/besocrates-api-deploy на RU-сервер.
+# GitHub Actions заходит ключом, к которому в authorized_keys привязана только эта команда:
+#   tar -cf - besocrates-api | ssh root@сервер deploy
+# Вручную на сервере:
+#   besocrates-api-deploy --list       версии (текущая помечена *)
+#   besocrates-api-deploy --rollback   вернуть предыдущую версию
+# Служба (deploy/besocrates-api.service) запускает $B/current/besocrates-api.
+set -euo pipefail -f
+B=/opt/besocrates-api; R=$B/releases; KEEP=5
+SERVICE=besocrates-api
+HEALTH=${BESOCRATES_HEALTH:-http://127.0.0.1:8080/api/health}
+mkdir -p "$R"
+MODE=deploy
+for a in ${SSH_ORIGINAL_COMMAND:-$*}; do case "$a" in --list|--rollback) MODE=$a;; esac; done
+cur=$(readlink -f "$B/current" 2>/dev/null || true)
+
+switch_to() { ln -sfn "$R/$1" "$B/current.tmp" && mv -T "$B/current.tmp" "$B/current"; }
+
+# перезапустить службу и подождать до 15 с, пока /api/health не ответит
+restart_ok() {
+  systemctl restart "$SERVICE" || return 1
+  for _ in $(seq 15); do
+    sleep 1
+    curl -fsS -o /dev/null --max-time 2 "$HEALTH" && return 0
+  done
+  return 1
+}
+
+case "$MODE" in
+--list)
+  for d in $(ls -1 "$R" | sort); do [ "$R/$d" = "$cur" ] && m="*" || m=" "; echo "$m $d"; done
+  exit 0;;
+--rollback)
+  prev=$(ls -1 "$R" | sort | awk -v c="$(basename "$cur")" '$0<c' | tail -1)
+  [ -n "$prev" ] || { echo "нет более старой версии"; exit 1; }
+  switch_to "$prev"; restart_ok && echo "откат на $prev" || { echo "откат на $prev, но /api/health не отвечает"; exit 1; }
+  exit 0;;
+esac
+
+id=$(date +%Y%m%d-%H%M%S); T=$(mktemp -d "$R/.incoming.XXXXXX")
+trap 'rm -rf "$T"' EXIT
+head -c 104857600 | tar -x -C "$T" --no-same-owner --no-same-permissions 2>/dev/null || { echo "ошибка: не tar-архив"; exit 1; }
+[ "$(ls -A "$T")" = "besocrates-api" ] && [ -f "$T/besocrates-api" ] && [ ! -L "$T/besocrates-api" ] \
+  || { echo "ошибка: в архиве должен быть только файл besocrates-api"; exit 1; }
+chmod 755 "$T" "$T/besocrates-api"
+mv "$T" "$R/$id"; trap - EXIT
+
+switch_to "$id"
+if ! restart_ok; then
+  echo "ошибка: новая версия $id не ответила на $HEALTH"
+  journalctl -u "$SERVICE" -n 30 --no-pager || true
+  if [ -n "$cur" ]; then
+    switch_to "$(basename "$cur")"
+    restart_ok && echo "вернул $(basename "$cur")" || echo "и предыдущая версия не поднялась"
+  fi
+  rm -rf "${R:?}/$id"
+  exit 1
+fi
+
+ls -1 "$R" | grep -v '^\.' | sort | head -n -"$KEEP" | while read -r old; do
+  [ "$R/$old" != "$(readlink -f "$B/current")" ] && rm -rf "${R:?}/$old"
+done
+echo "выложено: $id"

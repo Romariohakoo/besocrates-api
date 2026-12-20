@@ -1,0 +1,35 @@
+# /etc/systemd/system/besocrates-api.service
+# Логин, пароль и TOKEN_SECRET лежат только на сервере, в /etc/besocrates-api.env (права 600),
+# в GitHub их нет. Пример файла — deploy/besocrates-api.env.example.
+[Unit]
+Description=Be Socrates API (127.0.0.1:8080)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/besocrates-api/current/besocrates-api
+EnvironmentFile=/etc/besocrates-api.env
+Environment=ADDR=127.0.0.1:8080
+Environment=DATA_FILE=/var/lib/besocrates-api/quotes.json
+Environment=TRUST_PROXY=1
+DynamicUser=yes
+StateDirectory=besocrates-api
+WorkingDirectory=/var/lib/besocrates-api
+Restart=on-failure
+RestartSec=2
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

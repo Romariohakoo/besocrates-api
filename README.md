@@ -98,3 +98,6 @@ $env:GOOS="linux"; $env:GOARCH="amd64"; go build -o besocrates-api ./cmd/api
 и `ADMIN_PASSWORD`.
 
 Если перед сервером стоит nginx, пусть он раздаёт статику и проксирует `/api` на Go.
+
+Push в `master` проверяет код, собирает бинарник и сам выкладывает его на RU-сервер (GitHub Actions,
+`.github/workflows/ci-cd.yml`). Настройка сервера и секретов описана в `deploy/README.md`.

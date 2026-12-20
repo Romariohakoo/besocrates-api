@@ -1,0 +1,107 @@
+# Проверки на каждый push и pull request, выкладка на сервер — только из master.
+# Что завести в GitHub и на сервере — deploy/README.md.
+name: CI/CD
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "::error::не отформатировано gofmt:"; echo "$unformatted"; exit 1; fi
+
+      - run: go vet ./...
+
+      - run: go test -race -count=1 ./...
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Сборка под Linux
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: amd64
+        run: go build -trimpath -ldflags="-s -w" -o out/besocrates-api ./cmd/api
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: besocrates-api
+          path: out/besocrates-api
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # база — один файл, поэтому бэкенд живёт на одном сервере (RU); NL проксирует /api туда
+    environment:
+      name: api-ru
+      url: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: besocrates-api
+          path: out
+
+      - name: SSH-ключ
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS" || { echo "::error::не заданы секреты окружения api-ru"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # на сервере ключ привязан к команде besocrates-api-deploy: она ставит бинарник новым релизом,
+      # перезапускает службу, ждёт /api/health и сама откатывается, если сервер не поднялся
+      - name: Выкладка
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          chmod 755 out/besocrates-api
+          tar -C out -cf - besocrates-api | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=20 "root@$HOST" deploy
+
+      - name: Проверка API снаружи
+        if: vars.API_URL != ''
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: curl -fsS --retry 3 --retry-all-errors "${API_URL%/}/api/health"
+
+      - name: Убрать ключ
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
