@@ -18,16 +18,16 @@ func NewQuoteService(repo repository.QuoteRepository) *QuoteService {
 
 func (s *QuoteService) List(ctx context.Context) ([]model.Quote, error) { return s.repo.List(ctx) }
 
-func (s *QuoteService) Create(ctx context.Context, text, author string) (model.Quote, error) {
-	c, err := model.NewContent(text, author)
+func (s *QuoteService) Create(ctx context.Context, text, author string, blurred bool) (model.Quote, error) {
+	c, err := model.NewContent(text, author, blurred)
 	if err != nil {
 		return model.Quote{}, err
 	}
 	return s.repo.Create(ctx, c)
 }
 
-func (s *QuoteService) Update(ctx context.Context, id model.ID, text, author string) (model.Quote, error) {
-	c, err := model.NewContent(text, author)
+func (s *QuoteService) Update(ctx context.Context, id model.ID, text, author string, blurred bool) (model.Quote, error) {
+	c, err := model.NewContent(text, author, blurred)
 	if err != nil {
 		return model.Quote{}, err
 	}

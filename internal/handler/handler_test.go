@@ -25,13 +25,13 @@ type fakeQuotes struct {
 func (f *fakeQuotes) List(context.Context) ([]model.Quote, error) {
 	return []model.Quote{{ID: 1, Content: model.Content{Text: "Делай.", Author: "Ника"}}}, f.err
 }
-func (f *fakeQuotes) Create(_ context.Context, text, author string) (model.Quote, error) {
+func (f *fakeQuotes) Create(_ context.Context, text, author string, blurred bool) (model.Quote, error) {
 	f.lastTxt = text
-	return model.Quote{ID: 2, Content: model.Content{Text: text, Author: author}}, f.err
+	return model.Quote{ID: 2, Content: model.Content{Text: text, Author: author, Blurred: blurred}}, f.err
 }
-func (f *fakeQuotes) Update(_ context.Context, id model.ID, text, author string) (model.Quote, error) {
+func (f *fakeQuotes) Update(_ context.Context, id model.ID, text, author string, blurred bool) (model.Quote, error) {
 	f.lastID = id
-	return model.Quote{ID: id, Content: model.Content{Text: text, Author: author}}, f.err
+	return model.Quote{ID: id, Content: model.Content{Text: text, Author: author, Blurred: blurred}}, f.err
 }
 func (f *fakeQuotes) Delete(_ context.Context, id model.ID) error { f.lastID = id; return f.err }
 
@@ -87,7 +87,7 @@ func errorText(t *testing.T, w *httptest.ResponseRecorder) string {
 
 func TestListQuotes_JSONShape(t *testing.T) {
 	w := call(setup(t, nil, nil, handler.Options{}), "GET", "/api/quotes", "", "")
-	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `[{"id":1,"text":"Делай.","author":"Ника"}]` {
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `[{"id":1,"text":"Делай.","author":"Ника","blurred":false}]` {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
@@ -142,8 +142,8 @@ func TestWritesNeedToken(t *testing.T) {
 
 func TestCreate(t *testing.T) {
 	q := &fakeQuotes{}
-	w := call(setup(t, q, nil, handler.Options{}), "POST", "/api/quotes", "tok", `{"text":"Новая","author":"Я"}`)
-	if w.Code != 201 || !strings.Contains(w.Body.String(), `"id":2`) || q.lastTxt != "Новая" {
+	w := call(setup(t, q, nil, handler.Options{}), "POST", "/api/quotes", "tok", `{"text":"Новая","author":"Я","blurred":true}`)
+	if w.Code != 201 || !strings.Contains(w.Body.String(), `"id":2`) || !strings.Contains(w.Body.String(), `"blurred":true`) || q.lastTxt != "Новая" {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 }

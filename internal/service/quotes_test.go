@@ -38,18 +38,18 @@ func (f *fakeRepo) Delete(_ context.Context, id model.ID) error {
 
 func TestQuotes_Create_NormalizesBeforeSaving(t *testing.T) {
 	repo := &fakeRepo{}
-	q, err := service.NewQuoteService(repo).Create(context.Background(), " Текст ", " Автор ")
+	q, err := service.NewQuoteService(repo).Create(context.Background(), " Текст ", " Автор ", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if q.ID != 7 || repo.created[0] != (model.Content{Text: "Текст", Author: "Автор"}) {
+	if q.ID != 7 || repo.created[0] != (model.Content{Text: "Текст", Author: "Автор", Blurred: true}) {
 		t.Fatalf("got %+v, repo %+v", q, repo.created)
 	}
 }
 
 func TestQuotes_Create_InvalidNeverReachesRepo(t *testing.T) {
 	repo := &fakeRepo{}
-	_, err := service.NewQuoteService(repo).Create(context.Background(), "", "Автор")
+	_, err := service.NewQuoteService(repo).Create(context.Background(), "", "Автор", false)
 	var ve *model.ValidationError
 	if !errors.As(err, &ve) || len(repo.created) != 0 {
 		t.Fatalf("err %v, created %v", err, repo.created)
@@ -58,7 +58,7 @@ func TestQuotes_Create_InvalidNeverReachesRepo(t *testing.T) {
 
 func TestQuotes_Update_InvalidNeverReachesRepo(t *testing.T) {
 	repo := &fakeRepo{}
-	_, err := service.NewQuoteService(repo).Update(context.Background(), 3, "Текст", "")
+	_, err := service.NewQuoteService(repo).Update(context.Background(), 3, "Текст", "", false)
 	var ve *model.ValidationError
 	if !errors.As(err, &ve) || len(repo.updated) != 0 {
 		t.Fatalf("err %v, updated %v", err, repo.updated)
@@ -68,7 +68,7 @@ func TestQuotes_Update_InvalidNeverReachesRepo(t *testing.T) {
 func TestQuotes_UpdateAndDelete_PassThroughNotFound(t *testing.T) {
 	repo := &fakeRepo{err: model.ErrNotFound}
 	s := service.NewQuoteService(repo)
-	if _, err := s.Update(context.Background(), 3, "Текст", "Автор"); !errors.Is(err, model.ErrNotFound) {
+	if _, err := s.Update(context.Background(), 3, "Текст", "Автор", false); !errors.Is(err, model.ErrNotFound) {
 		t.Fatalf("update: %v", err)
 	}
 	if err := s.Delete(context.Background(), 3); !errors.Is(err, model.ErrNotFound) {

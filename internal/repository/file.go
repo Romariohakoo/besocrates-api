@@ -28,9 +28,10 @@ type file struct {
 }
 
 type record struct {
-	ID     model.ID `json:"id"`
-	Text   string   `json:"text"`
-	Author string   `json:"author"`
+	ID      model.ID `json:"id"`
+	Text    string   `json:"text"`
+	Author  string   `json:"author"`
+	Blurred bool     `json:"blurred,omitempty"` // в старых записях поля нет — это обычная цитата
 }
 
 // OpenFile читает файл
@@ -76,7 +77,7 @@ func (s *FileRepository) List(context.Context) ([]model.Quote, error) {
 func (s *FileRepository) Create(_ context.Context, c model.Content) (model.Quote, error) {
 	var q model.Quote
 	err := s.mutate(func(d *file) error {
-		r := record{ID: d.NextID, Text: c.Text, Author: c.Author}
+		r := record{ID: d.NextID, Text: c.Text, Author: c.Author, Blurred: c.Blurred}
 		d.Quotes = append(d.Quotes, r)
 		d.NextID++
 		q = r.toDomain()
@@ -92,7 +93,7 @@ func (s *FileRepository) Update(_ context.Context, id model.ID, c model.Content)
 		if i < 0 {
 			return model.ErrNotFound
 		}
-		d.Quotes[i].Text, d.Quotes[i].Author = c.Text, c.Author
+		d.Quotes[i].Text, d.Quotes[i].Author, d.Quotes[i].Blurred = c.Text, c.Author, c.Blurred
 		q = d.Quotes[i].toDomain()
 		return nil
 	})
@@ -163,5 +164,5 @@ func index(rs []record, id model.ID) int {
 }
 
 func (r record) toDomain() model.Quote {
-	return model.Quote{ID: r.ID, Content: model.Content{Text: r.Text, Author: r.Author}}
+	return model.Quote{ID: r.ID, Content: model.Content{Text: r.Text, Author: r.Author, Blurred: r.Blurred}}
 }

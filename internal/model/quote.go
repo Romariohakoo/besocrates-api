@@ -21,8 +21,9 @@ type Quote struct {
 
 // Content то, что вводит редактор. Создаётся только через NewContent
 type Content struct {
-	Text   string
-	Author string
+	Text    string
+	Author  string
+	Blurred bool // на сайте текст размыт, пока на него не нажмут
 }
 
 var ErrNotFound = errors.New("quote not found")
@@ -34,10 +35,11 @@ type ValidationError struct {
 
 func (e *ValidationError) Error() string { return e.Field + ": " + e.Msg }
 
-func NewContent(text, author string) (Content, error) {
+func NewContent(text, author string, blurred bool) (Content, error) {
 	c := Content{
-		Text:   strings.TrimSpace(text),
-		Author: strings.Join(strings.Fields(author), " "),
+		Text:    strings.TrimSpace(text),
+		Author:  strings.Join(strings.Fields(author), " "),
+		Blurred: blurred,
 	}
 	switch {
 	case c.Text == "":

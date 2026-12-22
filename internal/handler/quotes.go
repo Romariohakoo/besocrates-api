@@ -7,18 +7,22 @@ import (
 	"besocrates-api/internal/model"
 )
 
-// quoteDTO определяет форму цитаты в API: { id, text, author }
+// quoteDTO определяет форму цитаты в API: { id, text, author, blurred }
 type quoteDTO struct {
-	ID     model.ID `json:"id"`
-	Text   string   `json:"text"`
-	Author string   `json:"author"`
+	ID      model.ID `json:"id"`
+	Text    string   `json:"text"`
+	Author  string   `json:"author"`
+	Blurred bool     `json:"blurred"`
 }
 
-func toDTO(q model.Quote) quoteDTO { return quoteDTO{ID: q.ID, Text: q.Text, Author: q.Author} }
+func toDTO(q model.Quote) quoteDTO {
+	return quoteDTO{ID: q.ID, Text: q.Text, Author: q.Author, Blurred: q.Blurred}
+}
 
 type quoteInput struct {
-	Text   string `json:"text"`
-	Author string `json:"author"`
+	Text    string `json:"text"`
+	Author  string `json:"author"`
+	Blurred bool   `json:"blurred"`
 }
 
 type quoteHandlers struct{ svc QuoteService }
@@ -42,7 +46,7 @@ func (h *quoteHandlers) create(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	q, err := h.svc.Create(r.Context(), in.Text, in.Author)
+	q, err := h.svc.Create(r.Context(), in.Text, in.Author, in.Blurred)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -59,7 +63,7 @@ func (h *quoteHandlers) update(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	q, err := h.svc.Update(r.Context(), id, in.Text, in.Author)
+	q, err := h.svc.Update(r.Context(), id, in.Text, in.Author, in.Blurred)
 	if err != nil {
 		writeDomainError(w, err)
 		return

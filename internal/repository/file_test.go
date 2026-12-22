@@ -63,6 +63,29 @@ func TestSurvivesReopen(t *testing.T) {
 	}
 }
 
+func TestBlurredSurvivesReopen(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "q.json")
+	ctx := context.Background()
+	os.WriteFile(path, []byte(`{"next_id":2,"quotes":[{"id":1,"text":"старая","author":"b"}]}`), 0o644)
+	s, err := repository.OpenFile(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.List(ctx); got[0].Blurred {
+		t.Fatal("запись без поля blurred должна быть обычной")
+	}
+	if _, err := s.Update(ctx, 1, model.Content{Text: "старая", Author: "b", Blurred: true}); err != nil {
+		t.Fatal(err)
+	}
+	s.Create(ctx, model.Content{Text: "новая", Author: "d", Blurred: true})
+
+	s2, _ := repository.OpenFile(path, nil)
+	got, _ := s2.List(ctx)
+	if len(got) != 2 || !got[0].Blurred || !got[1].Blurred {
+		t.Fatalf("метка потерялась: %+v", got)
+	}
+}
+
 func TestBrokenFileIsAnError(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "q.json")
 	os.WriteFile(path, []byte("{oops"), 0o644)

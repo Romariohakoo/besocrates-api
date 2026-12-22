@@ -10,8 +10,8 @@ import (
 // QuoteService то, что HTTP-слою нужно от сервиса цитат (service.QuoteService).
 type QuoteService interface {
 	List(ctx context.Context) ([]model.Quote, error)
-	Create(ctx context.Context, text, author string) (model.Quote, error)
-	Update(ctx context.Context, id model.ID, text, author string) (model.Quote, error)
+	Create(ctx context.Context, text, author string, blurred bool) (model.Quote, error)
+	Update(ctx context.Context, id model.ID, text, author string, blurred bool) (model.Quote, error)
 	Delete(ctx context.Context, id model.ID) error
 }
 
