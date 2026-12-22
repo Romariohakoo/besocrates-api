@@ -13,7 +13,6 @@ import (
 	"besocrates-api/internal/config"
 )
 
-// Сквозной сценарий админки на всех слоях через http
 func TestAdminFlow(t *testing.T) {
 	cfg := config.Config{
 		DataFile: filepath.Join(t.TempDir(), "q.json"), AdminUser: "admin", AdminPass: "secret",

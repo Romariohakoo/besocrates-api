@@ -21,7 +21,6 @@ type FileRepository struct {
 
 var _ QuoteRepository = (*FileRepository)(nil)
 
-// формат файла
 type file struct {
 	NextID model.ID `json:"next_id"`
 	Quotes []record `json:"quotes"`
@@ -31,10 +30,9 @@ type record struct {
 	ID      model.ID `json:"id"`
 	Text    string   `json:"text"`
 	Author  string   `json:"author"`
-	Blurred bool     `json:"blurred,omitempty"` // в старых записях поля нет — это обычная цитата
+	Blurred bool     `json:"blurred,omitempty"`
 }
 
-// OpenFile читает файл
 func OpenFile(path string, seed []byte) (*FileRepository, error) {
 	s := &FileRepository{path: path}
 	raw, err := os.ReadFile(path)
@@ -111,7 +109,6 @@ func (s *FileRepository) Delete(_ context.Context, id model.ID) error {
 	})
 }
 
-// mutate правит копию и подменяет данные, только если файл записался
 func (s *FileRepository) mutate(fn func(*file) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

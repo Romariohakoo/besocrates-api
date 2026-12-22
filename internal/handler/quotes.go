@@ -7,7 +7,6 @@ import (
 	"besocrates-api/internal/model"
 )
 
-// quoteDTO определяет форму цитаты в API: { id, text, author, blurred }
 type quoteDTO struct {
 	ID      model.ID `json:"id"`
 	Text    string   `json:"text"`

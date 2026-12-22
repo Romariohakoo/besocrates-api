@@ -9,7 +9,6 @@ import (
 	"besocrates-api/internal/service"
 )
 
-// fakeRepo запоминает, что до него дошло.
 type fakeRepo struct {
 	created []model.Content
 	updated map[model.ID]model.Content

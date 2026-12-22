@@ -238,7 +238,7 @@ func TestStaticSPAFallback(t *testing.T) {
 		{"/favicon.svg", "svg", "", 200},
 		{"/assets/app-abc.js", "js", "immutable", 200},
 		{"/assets/missing.js", "", "", 404},
-		{"/etc/passwd", "app", "", 200}, // только из dist/, не с диска
+		{"/etc/passwd", "app", "", 200},
 	}
 	for _, c := range cases {
 		w := call(h, "GET", c.path, "", "")

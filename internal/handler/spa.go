@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// spa отдаёт собранный фронт
 func spa(dir string) http.Handler {
 	files := http.FileServer(http.Dir(dir))
 	index := filepath.Join(dir, "index.html")
@@ -23,7 +22,6 @@ func spa(dir string) http.Handler {
 		if p != "/" {
 			if st, err := os.Stat(filepath.Join(dir, filepath.FromSlash(p))); err == nil && !st.IsDir() {
 				if strings.HasPrefix(p, "/assets/") {
-					// в именах хеш
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 				}
 				files.ServeHTTP(w, r)

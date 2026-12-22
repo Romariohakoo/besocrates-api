@@ -82,7 +82,6 @@ func TestAuth_RejectsForgedTokens(t *testing.T) {
 			t.Errorf("%q принят", bad)
 		}
 	}
-	// смена пароля разлогинивает
 	if newAuth(c, "new-pass").Authorize(tok) == nil {
 		t.Fatal("токен пережил смену пароля")
 	}

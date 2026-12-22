@@ -16,12 +16,11 @@ type Config struct {
 	AdminUser    string
 	AdminPass    string
 	TokenSecret  []byte
-	RandomSecret bool // TOKEN_SECRET не задан
+	RandomSecret bool
 	TokenTTL     time.Duration
 	TrustProxy   bool
 }
 
-// Load читает настройки из переменных окружения.
 func Load() (Config, error) {
 	ttl, err := time.ParseDuration(envOr("TOKEN_TTL", "12h"))
 	if err != nil || ttl <= 0 {
@@ -49,7 +48,6 @@ func Load() (Config, error) {
 	return c, nil
 }
 
-// ensureSecret проверяет TOKEN_SECRET, а если он не задан — берёт случайный.
 func (c *Config) ensureSecret() error {
 	if len(c.TokenSecret) == 0 {
 		c.TokenSecret = make([]byte, 32)

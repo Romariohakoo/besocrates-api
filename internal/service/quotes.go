@@ -7,7 +7,6 @@ import (
 	"besocrates-api/internal/repository"
 )
 
-// QuoteService проверяет ввод и передаёт его в хранилище
 type QuoteService struct {
 	repo repository.QuoteRepository
 }

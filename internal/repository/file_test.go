@@ -94,7 +94,6 @@ func TestBrokenFileIsAnError(t *testing.T) {
 	}
 }
 
-// testContract — общие проверки для любой реализации QuoteRepository. newRepo возвращает пустое хранилище.
 func testContract(t *testing.T, newRepo func(t *testing.T) repository.QuoteRepository) {
 	ctx := context.Background()
 	c := func(text string) model.Content { return model.Content{Text: text, Author: "А"} }

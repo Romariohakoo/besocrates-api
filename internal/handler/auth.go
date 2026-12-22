@@ -36,7 +36,6 @@ func (h *authHandlers) login(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// require пускает дальше только с действующим токеном
 func (h *authHandlers) require(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tok, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")

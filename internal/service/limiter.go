@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// limiter считает неудачные входы по IP в скользящем окне
 type limiter struct {
 	mu     sync.Mutex
 	fails  map[string][]time.Time

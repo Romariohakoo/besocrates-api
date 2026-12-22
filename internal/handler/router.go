@@ -7,7 +7,6 @@ import (
 	"besocrates-api/internal/model"
 )
 
-// QuoteService то, что HTTP-слою нужно от сервиса цитат (service.QuoteService).
 type QuoteService interface {
 	List(ctx context.Context) ([]model.Quote, error)
 	Create(ctx context.Context, text, author string, blurred bool) (model.Quote, error)
@@ -15,16 +14,15 @@ type QuoteService interface {
 	Delete(ctx context.Context, id model.ID) error
 }
 
-// AuthService вход и проверка токена (service.AuthService).
 type AuthService interface {
 	Login(ctx context.Context, ip, user, password string) (string, error)
 	Authorize(token string) error
 }
 
 type Options struct {
-	StaticDir  string // dist/ фронта
-	CORSOrigin string // домен фронта, если он не совпадает с доменом API
-	TrustProxy bool   // брать IP клиента из X-Forwarded-For
+	StaticDir  string
+	CORSOrigin string
+	TrustProxy bool
 }
 
 func NewRouter(quotes QuoteService, auth AuthService, opt Options) http.Handler {

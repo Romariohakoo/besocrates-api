@@ -68,7 +68,6 @@ func run() error {
 	return srv.Shutdown(shutdown)
 }
 
-// newHandler собирает приложение
 func newHandler(cfg config.Config) (http.Handler, error) {
 	repo, err := repository.OpenFile(cfg.DataFile, seed.Quotes)
 	if err != nil {

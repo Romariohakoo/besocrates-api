@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	MaxText   = 1000 // символов
+	MaxText   = 1000
 	MaxAuthor = 100
 )
 
@@ -19,11 +19,10 @@ type Quote struct {
 	Content
 }
 
-// Content то, что вводит редактор. Создаётся только через NewContent
 type Content struct {
 	Text    string
 	Author  string
-	Blurred bool // на сайте текст размыт, пока на него не нажмут
+	Blurred bool
 }
 
 var ErrNotFound = errors.New("quote not found")

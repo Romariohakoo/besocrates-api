@@ -23,7 +23,6 @@ type Credentials struct {
 	Password string
 }
 
-// AuthService вход по логину и паролю и проверка токена
 type AuthService struct {
 	creds   Credentials
 	key     []byte
@@ -36,7 +35,6 @@ type AuthOption func(*AuthService)
 
 func WithClock(now func() time.Time) AuthOption { return func(s *AuthService) { s.now = now } }
 
-// WithLimit не больше max неудачных входов с одного IP за window
 func WithLimit(max int, window time.Duration) AuthOption {
 	return func(s *AuthService) { s.limiter = newLimiter(max, window) }
 }
@@ -70,7 +68,6 @@ func (s *AuthService) Authorize(token string) error {
 	return nil
 }
 
-// matches сравнивает за постоянное время, чтобы по задержке нельзя было подбирать посимвольно
 func (s *AuthService) matches(user, password string) bool {
 	h := func(v string) []byte { b := sha256.Sum256([]byte(v)); return b[:] }
 	u := subtle.ConstantTimeCompare(h(user), h(s.creds.User))
